@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+ <title>French</title>
+ <meta charset="UTF-8">
+ <meta name="google" content="notranslate">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <style>
+  @font-face {
+   font-family: wingdings;
+   src: url("wingding.ttf");
+  }
+
+  /*Default Settings*/
+  body {
+   background-color: #204;
+   color: #dfb;
+  }
+
+  :root {
+   font-size: 2.5vmax;
+   --sb-bg-color: #401080;
+   --sb-border-color: #200040;
+   --sb-speed: 2s;
+   --sb-text-color: #edf;
+   overflow-x: hidden;
+   font-family: monospace;
+  }
+
+  .middle {
+   cursor: pointer;
+  }
+
+  .center {
+   text-align: center;
+   word-wrap: normal;
+   font-size: 2.5rem;
+  }
+
+  .right {
+   border: .1rem solid black;
+   padding: .1rem;
+  }
+
+  button {
+   font-family: wingdings;
+   font-size: 5rem;
+   border: .1rem outset #000;
+   background-color: #aaa;
+
+   &:active {
+    border: .1rem inset #000;
+   }
+  }
+
+  .r {
+   color: #800;
+  }
+
+  .g {
+   color: #080;
+  }
+
+  .hidden {
+   display: none;
+  }
+ </style>
+ <script>
+  "use strict";
+
+  var vocs;
+
+  async function loadFile() {
+   let res = await fetch("./A3U1.json");
+   vocs = await res.json();
+   pickRandomVocab();
+  }
+
+  loadFile();
+
+  let index = 0;
+  let resetSubIndex = 1;
+  let subIndex = resetSubIndex;
+
+  let korrekt = 0;
+  let fehler = 0;
+
+  let errObj = {};
+
+
+  function pickRandomVocab() {
+   subIndex = resetSubIndex;
+   index = Math.floor(Math.random() * vocs.length);
+   document.querySelector("#voc").textContent = typeof vocs[index][subIndex] == "object" ? oder(vocs[index][subIndex]) : vocs[index][subIndex];
+   //document.querySelector("#confirm").onclick = check;
+  }
+
+  function check() {
+   const input = document.querySelector("#in");
+   const answer = input.textContent.trim();
+   const out = document.querySelector("#out");
+   const infoString = `${typeof vocs[index][1] == "object" ? oder(vocs[index][1]) : '"' + vocs[index][1] + '"'} wird als ${typeof vocs[index][0] == "object" ? oder(vocs[index][0]) : '"' + vocs[index][0] + '"'} übersetzt.`;
+   if (typeof vocs[index][0] == "object" ? vocs[index][0].includes(answer) : vocs[index][0] == answer) {
+    out.textContent = "Korrekt, " + infoString;
+    input.style.backgroundColor = "#80a080";
+    vocs.splice(index, 1);
+    korrekt++;
+   }
+   else {
+    out.textContent = "Falsch, " + infoString;
+    input.style.backgroundColor = "#a08080";
+    const voc = vocs[index].map(x => {
+     return x.join?.(", ") || x;
+    }).join(" => ");
+    !errObj[voc] ? errObj[voc] = 1 : errObj[voc]++;
+    fehler++;
+   }
+   document.querySelector("#outof").textContent = korrekt + "/" + (vocs.length + korrekt);
+   const percentage = korrekt / (korrekt + fehler);
+   document.querySelector("#percentage").textContent = `<span class="g">${korrekt}</span>/<span class="r">${fehler}</span>(<span style="color: rgb(${192 - 192 * percentage} ${Math.floor(192 * percentage)} 0)">${(percentage * 100).toFixed(2)}%</span>)`;
+   document.querySelector("#confirm").textContent = "Continuer!";
+   if (vocs.length)
+    document.querySelector("#confirm").onclick = next;
+   else
+    document.querySelector("#confirm").onclick = end;
+  }
+
+  function oder(arr) {
+   return [arr.slice(0, -1).join(", "), arr.slice(-1)[0]].join(" oder ");
+  }
+
+  function next() {
+   /*const input = document.querySelector("#in");
+   document.querySelector("#confirm").textContent = "Oui!";
+   input.textContent = "";
+   input.style.backgroundColor = "#fff";
+   document.querySelector("#out").textContent = "";*/
+   document.querySelector("#outof").textContent = "Fortschritt: " + korrekt + "/" + (vocs.length + korrekt);
+   const percentage = korrekt / (korrekt + fehler);
+   document.querySelector("#percentage").innerHTML = `<span class="g">${korrekt}</span>/<span class="r">${fehler}</span>(<span style="color: rgb(${192 - 192 * percentage} ${Math.floor(192 * percentage)} 0)">${(percentage * 100).toFixed(2)}%</span>)`;
+   if (!vocs.length) {
+    end();
+    return;
+   }
+   pickRandomVocab();
+  }
+
+  function end() {
+   document.querySelector("#before").classList.add("hidden");
+   document.querySelector("#after").classList.remove("hidden");
+   /*document.querySelector("#in").style.display = "none";
+   document.querySelector("#confirm").style.display = "none";
+   document.querySelector("#out").style.display = "none";*/
+   if (Object.keys(errObj).length == 0) return;
+   let temp = [];
+   for (let x in errObj) {
+    temp.push([x, errObj[x]]);
+   }
+   temp.sort((a, b) => b[1] - a[1]);
+   const mistakes = temp.map(x => {
+    return x.join(" | ") + " mal";
+   }).join("<br>");
+   document.querySelector("#errors").innerHTML += mistakes;
+   document.querySelector("#errors").classList.remove("hidden");
+  }
+
+  function flip() {
+   subIndex++;
+   subIndex %= 2;
+   document.querySelector("#voc").textContent = typeof vocs[index][subIndex] == "object" ? oder(vocs[index][subIndex]) : vocs[index][subIndex];
+  }
+
+  function kp() {//Kein Plan
+   const voc = vocs[index].map(x => {
+    return x.join?.(", ") || x;
+   }).join(" => ");
+   !errObj[voc] ? errObj[voc] = 1 : errObj[voc]++;
+   vocs.push(vocs[index]);
+   fehler++;
+   next();
+  }
+
+  function yp() {//Yes Plan
+   console.log(vocs.splice(index, 1));
+   korrekt++;
+   next();
+  }
+ </script>
+</head>
+
+<body>
+ <div id="before">
+  <div class="sb center" id="voc"></div>
+  <button id="oui" onclick="yp()">J</button>
+  <button id="flip" onclick="flip()">È</button>
+  <button id="non" onclick="kp()">L</button>
+  <div id="outof"></div>
+ </div>
+ <div id="after" class="hidden">
+  <h1>Ergebnisse</h1>
+  <div id="errors" class="hidden">
+   <h2>Fehler</h2>
+   <br>
+  </div>
+ </div>
+ <div id="percentage"></div>
+</body>
+
+</html>
