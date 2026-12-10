@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+ <title>French</title>
+ <meta charset="UTF-8">
+ <meta name="google" content="notranslate">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <style>
+  body {
+   background-color: #fff;
+   color: #000;
+   margin: 0;
+   padding: 0;
+   width: 100dvw;
+   height: 100dvh;
+   font-family: monospace;
+   font-size: 1em;
+  }
+  
+  .right{
+   text-align: right;
+   float: right;
+  }
+  
+  .center{
+   display: block;
+   margin: 0 auto;
+   width: 90dvw;
+  }
+
+  canvas{
+   display: block;
+   border: 1px solid #000;
+   image-rendering: pixelated;
+   width: 100dvw;
+   margin: auto;
+  }
+
+  @media (orientation: landscape) {
+   canvas{
+    height: 100dvh;
+   }
+   
+   .center{
+    width: 50dvw;
+   }
+  }
+ </style>
+ <script>
+  "use strict";
+  
+  let grid, c, ctx;
+  let dokuBoxSize = 3;
+  let k = 54;
+  let dokuSize = dokuBoxSize*dokuBoxSize;
+  let dokuChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  let sizeSetting = 3;
+  let kSetting = 54;
+
+  let selX, selY;
+
+  function usedInBox(grid, row, col, num){
+   for(let i = 0; i < dokuBoxSize; i++){
+    for(let j = 0; j < dokuBoxSize; j++){
+     if(grid[row + i][col + j] == num){
+      return true;
+     }
+    }
+   }
+   return false;
+  }
+
+  function fillBox(grid, row, col){
+   let num;
+   for(let i = 0; i < dokuBoxSize; i++){
+    for(let j = 0; j < dokuBoxSize; j++){
+     do{
+      num = Math.floor(Math.random()*dokuSize);
+     }
+     while(usedInBox(grid, row, col, num));
+     grid[row + i][col + j] = num;
+    }
+   }
+  }
+
+  function fillDiagonal(grid){
+   for(let i = 0; i < dokuSize; i += dokuBoxSize){
+    fillBox(grid, i, i);
+   }
+  }
+
+  function usedInRow(grid, row, num){
+   for(let k = 0; k < dokuSize; k++){
+    if(grid[row][k] == num){
+     return true;
+    }
+   }
+   return false;
+  }
+
+  function usedInCol(grid, col, num){
+   for(let k = 0; k < dokuSize; k++){
+    if(grid[k][col] == num){
+     return true;
+    }
+   }
+   return false;
+  }
+
+  function isSafe(grid, i, j, num){
+   if(usedInRow(grid, i, num) || usedInCol(grid, j, num) || usedInBox(grid, i - (i % dokuBoxSize), j - (j % dokuBoxSize), num))
+    return false;
+   return true;
+  }
+
+  function fillGrid(grid, i, j){
+   if(i == dokuSize)
+    return true;
+   if(j == dokuSize)
+    return fillGrid(grid, i + 1, 0);
+   if(grid[i][j] != -1)
+    return fillGrid(grid, i, j + 1);
+   for(let num = 0; num < dokuSize; num++){
+    if(isSafe(grid, i, j, num)){
+     grid[i][j] = num;
+     if(fillGrid(grid, i, j + 1)){
+      return true;
+     }
+     grid[i][j] = -1;
+    }
+   }
+   return false;
+  }
+
+  function drawCanvasGrid(c, ctx, grid){
+   //let cty = new CanvasRenderingContext2D();
+   ctx.clearRect(0,0,c.width,c.height);
+   const cs = c.width;
+   const gridSize = cs * 0.8;
+   const gridSquareSize = gridSize / dokuSize;
+   ctx.lineWidth = 5;
+   const gridX = (cs - gridSize) / 2;
+   const gridY = (cs - gridSize) / 4;
+   //SELECTION
+   if(selX >= 0 && selY >= 0){
+    ctx.beginPath();
+    ctx.fillStyle = "#ccc";
+    ctx.strokeStyle = "#888";
+    ctx.rect(gridX + gridSquareSize * selX, gridY + gridSquareSize * selY, gridSquareSize, gridSquareSize);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#000";
+    ctx.strokeStyle = "#000";
+   }
+
+   //DOKU GRID
+   ctx.beginPath();
+   ctx.rect(gridX, gridY, gridSize, gridSize);
+   for(let i = 0; i < dokuBoxSize - 1; i++){
+    ctx.moveTo(gridX + (gridSize / dokuBoxSize) * (i+1), gridY);
+    ctx.lineTo(gridX + (gridSize / dokuBoxSize) * (i+1), gridY + gridSize);
+    ctx.moveTo(gridX, gridY + (gridSize / dokuBoxSize) * (i+1));
+    ctx.lineTo(gridX + gridSize, gridY + (gridSize / dokuBoxSize) * (i+1));
+   }
+   ctx.stroke();
+
+   ctx.lineWidth = 2;
+   for(let i = 0; i < dokuSize - 1; i++){
+    ctx.moveTo(gridX + gridSquareSize * (i+1), gridY);
+    ctx.lineTo(gridX + gridSquareSize * (i+1), gridY + gridSize);
+    ctx.moveTo(gridX, gridY + gridSquareSize * (i+1));
+    ctx.lineTo(gridX + gridSize, gridY + gridSquareSize * (i+1));
+   }
+   ctx.stroke();
+   
+   //DOKU NUMBERS
+   ctx.beginPath();
+   let gridFontSize = gridSize / dokuSize;
+   ctx.font = gridFontSize + "px Verdana";
+   let fontMeasurements = ctx.measureText("0");
+   let fontW = fontMeasurements.width;
+   let fontH = fontMeasurements.fontBoundingBoxAscent + fontMeasurements.fontBoundingBoxDescent;
+   let fontOffsetW = (gridSquareSize - fontW) / 2;
+   let fontOffsetH = (gridSquareSize - fontH) / 1.5;
+
+   const dokuCharOffset = dokuSize < 10 ? 1 : 0;
+   for(let i = 0; i < grid.length; i++){
+    let row = grid[i];
+    for(let j = 0; j < row.length; j++){
+     let text = row[j] == -1 ? " " : dokuChars[row[j] + dokuCharOffset];
+     ctx.fillText(text, gridX + gridSquareSize * i + fontOffsetW, gridY + gridSquareSize * (j + 1) + fontOffsetH)
+    }
+   }
+
+   //NUMBER BAR
+   ctx.beginPath();
+   const numBarMinY = gridY + gridSize;
+   let numBarH = cs - numBarMinY;
+   let numBarW = numBarH * dokuSize;
+   if(numBarW > cs){
+    numBarW = cs;
+    numBarH = cs / dokuSize;
+   }
+   const numBarY = numBarMinY + (cs - numBarMinY - numBarH) / 2;
+   const numBarX = (cs - numBarW) / 2;
+   ctx.rect(numBarX, numBarY, numBarW, numBarH);
+   for(let i = 0; i < dokuSize; i++){
+    ctx.moveTo(numBarX + numBarH * (i+1), numBarY);
+    ctx.lineTo(numBarX + numBarH * (i+1), numBarY + numBarH);
+   }
+   ctx.stroke();
+   gridFontSize = numBarH / dokuSize;
+   ctx.font = numBarH + "px Verdana";
+   fontMeasurements = ctx.measureText("0");
+   fontW = fontMeasurements.width;
+   fontH = fontMeasurements.fontBoundingBoxAscent + fontMeasurements.fontBoundingBoxDescent;
+   fontOffsetW = (numBarH - fontW) / 2;
+   fontOffsetH = (numBarH - fontH) / 1.5;
+
+   for(let i = 0; i < dokuSize; i++){
+    ctx.fillText(dokuChars[i + dokuCharOffset], numBarX + numBarH * i + fontOffsetW, numBarY  + numBarH + fontOffsetH)
+   }
+  }
+
+  function removeStuff(grid, count){
+   let i = 0;
+   do{
+    let x = Math.floor(Math.random() * dokuSize);
+    let y = Math.floor(Math.random() * dokuSize);
+    if(grid[x][y] != -1){
+     grid[x][y] = -1;
+     i++;
+    }
+   }
+   while(i < count)
+  }
+
+  function handleCanvasClick(e){
+   const cs = c.width;
+   const gridSize = cs * 0.8;
+   const gridX = (cs - gridSize) / 2;
+   const gridY = (cs - gridSize) / 4;
+   const numBarMinY = gridY + gridSize;
+   let numBarH = cs - numBarMinY;
+   let numBarW = numBarH * dokuSize;
+   if(numBarW > cs){
+    numBarW = cs;
+    numBarH = cs / dokuSize;
+   }
+   const numBarY = numBarMinY + (cs - numBarMinY - numBarH) / 2;
+   const numBarX = (cs - numBarW) / 2;
+   const rect = c.getBoundingClientRect();
+   const x = (e.clientX - rect.left) / c.clientWidth * cs,
+   y = (e.clientY + rect.top) / c.clientHeight * cs;
+   if(gridX < x && gridY < y && gridX + gridSize > x && gridY + gridSize > y){
+    selX = Math.floor((x - gridX) / gridSize * dokuSize);
+    selY = Math.floor((y - gridY) / gridSize * dokuSize);
+   }
+   if(numBarX < x && numBarY < y && numBarX + numBarW > x && numBarY + numBarH > y){
+    let i = Math.floor((x - numBarX) / numBarW * dokuSize);
+    if(grid[selX][selY] == -1){
+     if(!isSafe(grid, selX, selY, i))
+      return false;
+     let gridCopy = grid.map(row => [...row]);
+     gridCopy[selX][selY] = i;
+     if(fillGrid(gridCopy, 0, 0)){
+      grid[selX][selY] = i;
+     }
+    }
+   }
+   drawCanvasGrid(c, ctx, grid);
+  }
+
+  function applySettings(){
+   dokuBoxSize = sizeSetting;
+   k = kSetting;
+   dokuSize = dokuBoxSize*dokuBoxSize;
+   dokuChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+   do{
+    grid = new Array(dokuSize).fill(0).map(()=>new Array(dokuSize).fill(-1));
+    fillDiagonal(grid);
+   }
+   while(!fillGrid(grid, 0, dokuBoxSize, 0));
+   removeStuff(grid, k);
+   drawCanvasGrid(c, ctx, grid);
+  }
+
+  function setSize(e){
+   const val = parseInt(e.target.value);
+   const kElem = document.getElementById("k");
+   document.getElementById("sizeValue").textContent = val;
+   kMax = Math.floor(val ** 4 * 2 / 3);
+   kElem.max = kMax;
+   if(kElem.value == kMax){
+    kElem.value = kMax;
+    kSetting = kMax;
+    document.getElementById("kValue").textContent = kMax;
+   }
+   sizeSetting = val;
+  }
+
+  function setK(e){
+   const val = parseInt(e.target.value);
+   document.getElementById("kValue").textContent = val;
+   kSetting = val;
+  }
+
+  function exportDoku(){
+   const a = document.createElement("a");
+   a.href = "data:text/plain," + JSON.stringify(grid);
+   a.download = "DokuExport" + Math.random() + ".txt";
+   a.click();
+  }
+
+  function importDoku(){
+   const f = document.createElement("input");
+   f.type = "file";
+   f.addEventListener("change", e => {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.readAsText(file,'UTF-8');
+    reader.addEventListener("load", e => {
+     grid = JSON.parse(e.target.result);
+     drawCanvasGrid(c, ctx, grid);
+    });
+   });
+   f.click();
+  }
+
+  function init(){
+   c = document.querySelector("canvas");
+   ctx = c.getContext("2d");
+   c.addEventListener("click", handleCanvasClick);
+   document.getElementById("apply")
+   .addEventListener("click", applySettings);
+   document.getElementById("size")
+   .addEventListener("input", setSize);
+   document.getElementById("k")
+   .addEventListener("input", setK);
+   document.getElementById("export")
+   .addEventListener("click", exportDoku);
+   document.getElementById("import")
+   .addEventListener("click", importDoku);
+   applySettings();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+ </script>
+</head>
+
+<body>
+ <div></div>
+ <canvas width="1024" height="1024"></canvas>
+ <div class="center">
+  <button id="export">Export</button>
+  <button id="import">Import</button>
+  <button id="apply">Apply Settings</button>
+ </div>
+ <span class="center">Careful, applying settings will overwrite your Doku. Can be used as a restart button.</span>
+ <p id="settings">
+  <h2 class="center">Settings</h2>
+  <div class="center">
+   <span>Size</span>
+   <span id="sizeValue" class="right">3</span>
+  </div>
+  <input type="range" min="2" max="4" step="1" value="3" id="size" class="center">
+  <div class="center">
+   <span>Empty tiles</span>
+   <span id="kValue" class="right">54</span>
+  </div>
+  <input type="range" min="1" max="81" step="1" value="54" id="k" class="center">
+ </p>
+</body>
+
+</html>
