@@ -282,7 +282,7 @@
     grid = new Array(dokuSize).fill(0).map(()=>new Array(dokuSize).fill(-1));
     fillDiagonal(grid);
    }
-   while(!fillGrid(grid, 0, dokuBoxSize, 0));
+   while(!fillGrid(grid, 0, 0));
    removeStuff(grid, k);
    drawCanvasGrid(c, ctx, grid);
   }
@@ -291,13 +291,13 @@
    const val = parseInt(e.target.value);
    const kElem = document.getElementById("k");
    document.getElementById("sizeValue").textContent = val;
-   kMax = Math.floor(val ** 4 * 2 / 3);
-   kElem.max = kMax;
-   if(kElem.value == kMax){
+   const kMax = Math.floor(val ** 4 * 2 / 3);
+   if(kElem.value > kMax){
     kElem.value = kMax;
     kSetting = kMax;
     document.getElementById("kValue").textContent = kMax;
    }
+   kElem.max = kMax;
    sizeSetting = val;
   }
 
