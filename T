@@ -1,0 +1,202 @@
+"use strict";
+
+  // König: 1, Dame: 2, Pferd: 3, Läufer: 4, Turm: 5, Bauer: 6;
+  let p = " KDPLTB";
+  
+  const defaultchessboard = [
+   [{p:5,c:0},{p:3,c:0},{p:4,c:0},{p:1,c:0},{p:2,c:0},{p:4,c:0},{p:3,c:0},{p:5,c:0}],
+   [{p:6,c:0},{p:6,c:0},{p:6,c:0},{p:6,c:0},{p:6,c:0},{p:6,c:0},{p:6,c:0},{p:6,c:0}],
+   [{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0}],
+   [{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0}],
+   [{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0}],
+   [{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0}],
+   [{p:6,c:1},{p:6,c:1},{p:6,c:1},{p:6,c:1},{p:6,c:1},{p:6,c:1},{p:6,c:1},{p:6,c:1}],
+   [{p:5,c:1},{p:3,c:1},{p:4,c:1},{p:1,c:1},{p:2,c:1},{p:4,c:1},{p:3,c:1},{p:5,c:1}],
+  ];
+  
+  let chessboard = defaultchessboard.map(row => [...row]);
+
+  let c, ctx;
+
+  function renderKing(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x + s * 3 / 8, y + s, s / 4, Math.PI, Math.PI * 1.5);
+   ctx.arc(x + s * 5 / 8, y + s, s / 4, Math.PI * 1.5, 0);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 6, 0, Math.PI * 2);
+   ctx.closePath();
+   ctx.fill();
+   ctx.fillRect(x + s * 15 / 32, y + s / 32, s / 16, s / 4);
+   ctx.fillRect(x + s * 2 / 5, y + s / 10, s / 5, s / 16);
+  }
+
+  function renderPawn(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x + s * 3 / 8, y + s, s / 4, Math.PI, Math.PI * 1.5);
+   ctx.arc(x + s * 5 / 8, y + s, s / 4, Math.PI * 1.5, 0);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 6, 0, Math.PI * 2);
+   ctx.closePath();
+   ctx.fill();
+  }
+  
+  function renderRook(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x - s, y + s / 3, s * 1.3, Math.PI * 2, Math.PI * 2.15);
+   ctx.arc(x + s * 2, y + s / 3, s * 1.3, Math.PI * 0.85, Math.PI);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s * 5 / 32, y + s, s / 16, Math.PI, Math.PI * 1.5);
+   ctx.arc(x + s * 27 / 32, y + s, s / 16, Math.PI * 1.5, 0);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s * 9 / 32, y + s / 4, s / 16, Math.PI / 2, Math.PI);
+   ctx.arc(x + s * 23 / 32, y + s / 4, s / 16, 0, Math.PI / 2);
+   ctx.closePath();
+   ctx.fill();
+   for(let i = 0; i < 5; i++){
+    ctx.fillRect(x + s * 7 / 32 + (s / 8) * i, y + s * 3 / 16, s / 16, s / 15);
+   }
+  }
+
+  function renderQueen(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x + s * 3 / 8, y + s, s / 4, Math.PI, Math.PI * 1.5);
+   ctx.arc(x + s * 5 / 8, y + s, s / 4, Math.PI * 1.5, 0);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 6, 0, Math.PI * 2);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   for(let i = 0; i < 3; i++){
+    ctx.arc(x + s * 3 / 8 + (s / 8) * i, y + s / 8, s / 16, Math.PI, 0, true);
+   }
+   ctx.arc(x + s / 2, y + s / 2, s / 5, Math.PI * 1.8, Math.PI * 1.2, true);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   for(let i = 0; i < 4; i++){
+    ctx.arc(x + s * 5 / 16 + (s / 8) * i, y + s / 9, s / 32, 0, Math.PI * 2);
+   }
+   ctx.closePath();
+   ctx.fill();
+  }
+
+  function renderBishop(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 5, Math.PI * .25, Math.PI * .75);
+   ctx.lineTo(x + s / 4, y + s);
+   ctx.lineTo(x + s * 3 / 4, y + s);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 6, 0, Math.PI * 2);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 2, s / 5, Math.PI * 1.35, Math.PI * 1.65);
+   ctx.lineTo(x + s / 2, y + s / 8);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s / 2, y + s / 8, s / 32, 0, Math.PI * 2);
+   ctx.closePath();
+   ctx.fill();
+  }
+
+  function renderKnight(x, y, s, c){
+   ctx.fillStyle = c;
+   ctx.beginPath();
+   ctx.arc(x + s * 2 / 3, y + s / 2, s / 5, Math.PI * .25, Math.PI * .625);
+   ctx.lineTo(x + s / 4, y + s);
+   ctx.lineTo(x + s * 3 / 4, y + s);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s * 2 / 3, y + s / 2, s / 6, Math.PI * 2, Math.PI * 1.3, true);
+   ctx.arc(x + s * 2 / 5, y + s * 3 / 5, s / 9, Math.PI * 1.4, Math.PI * .3, true);
+   ctx.arc(x + s * 2 / 3, y + s / 2, s / 6, Math.PI * 0.75, 0, true);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s * 2 / 3, y + s / 2, s / 5, Math.PI * 1.5, Math.PI * 1.6);
+   ctx.lineTo(x + s * 2 / 3, y + s / 5);
+   ctx.closePath();
+   ctx.fill();
+   ctx.beginPath();
+   ctx.arc(x + s * 2 / 3, y + s / 2, s / 5, Math.PI * 1.3, Math.PI * 1.4);
+   ctx.lineTo(x + s * 3 / 7, y + s * 2 / 7);
+   ctx.closePath();
+   ctx.fill();
+  }
+
+  function renderChessboard(){
+   // canvas size
+   const cs = c.width;
+   const boxSize = cs / 8;
+   //fill canvas with default color
+   ctx.fillStyle = "#aae";
+   ctx.fillRect(0, 0, cs, cs);
+   // Schachbrettmuster
+   ctx.beginPath();
+   ctx.fillStyle = "#66a";
+   for(let i = 0; i < 81; i += 2){
+    const y = Math.floor(i / 8);
+    const x = ((i % 8) + y % 2);
+    ctx.fillRect(x * boxSize, y * boxSize, boxSize, boxSize);
+   }
+   //draw pieces
+   ctx.beginPath();
+   ctx.fillStyle = "#000";
+   ctx.font = boxSize + "px Verdana";
+   const tm = ctx.measureText("0");
+   for(let row = 0; row < 8; row++){
+    for(let col = 0; col < 8; col++){
+     const c = chessboard[col][row].c ? "#fff" : "#000";
+     switch(chessboard[col][row].p){
+      case 1:
+       renderKing(row * boxSize, col * boxSize, boxSize, c);
+      break;
+      case 2:
+       renderQueen(row * boxSize, col * boxSize, boxSize, c);
+      break;
+      case 3:
+       renderKnight(row * boxSize, col * boxSize, boxSize, c);
+      break;
+      case 4:
+       renderBishop(row * boxSize, col * boxSize, boxSize, c);
+      break;
+      case 5:
+       renderRook(row * boxSize, col * boxSize, boxSize, c);
+      break;
+      case 6:
+       renderPawn(row * boxSize, col * boxSize, boxSize, c);
+      break;
+     }
+     /*ctx.fillStyle = c;
+     ctx.fillText(p[chessboard[col][row].p], row * boxSize + (boxSize - tm.width) / 2, col * boxSize + tm.actualBoundingBoxAscent + (boxSize - tm.actualBoundingBoxAscent) / 2);*/
+    }
+   }
+  }
+
+  function init(){
+   c = document.querySelector("canvas");
+   ctx = c.getContext("2d");
+   renderChessboard();
+   //renderKnight(0,0,c.width,"#000");
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
