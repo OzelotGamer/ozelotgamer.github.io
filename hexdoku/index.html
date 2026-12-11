@@ -273,7 +273,12 @@
    drawCanvasGrid(c, ctx, grid);
   }
 
-  function applySettings(){
+  function applySettings(isButton){
+   if(isButton){
+    if(!confirm("Reset Doku?")){
+     return;
+    }
+   }
    dokuBoxSize = sizeSetting;
    k = kSetting;
    dokuSize = dokuBoxSize*dokuBoxSize;
@@ -343,7 +348,7 @@
    .addEventListener("click", exportDoku);
    document.getElementById("import")
    .addEventListener("click", importDoku);
-   applySettings();
+   applySettings(false);
   }
 
   document.addEventListener("DOMContentLoaded", init);
